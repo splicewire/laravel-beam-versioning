@@ -134,12 +134,15 @@ class VersionsController extends Controller
             return $this->versionNotOwned($ref);
         }
 
-        $versionable->restoreVersionSnapshot($version->snapshot);
+        // Restore and the new HEAD are one write: a vetoed pin must also undo restored content.
+        $new = $versionable->getConnection()->transaction(function () use ($versionable, $version, $input): Version {
+            $versionable->restoreVersionSnapshot($version->snapshot);
 
-        $new = $this->store->snapshot(
-            $versionable,
-            $input->label ?? "restore of {$version->readableVersion()}",
-        );
+            return $this->store->snapshot(
+                $versionable,
+                $input->label ?? "restore of {$version->readableVersion()}",
+            );
+        });
 
         return new JsonResponse(new VersionResponseData(success: true, data: VersionData::fromVersion($new, true)), 201);
     }

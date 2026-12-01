@@ -6,6 +6,7 @@ namespace Splicewire\Beam\Versioning;
 enum VersioningError: string
 {
     case VersionNotOwned = 'version_not_owned';
+    case VersionWriteRefused = 'version_write_refused';
 
     public function code(): string
     {
@@ -16,6 +17,7 @@ enum VersioningError: string
     {
         return match ($this) {
             self::VersionNotOwned => 'No version [:ref] belongs to this record; cannot restore.',
+            self::VersionWriteRefused => 'The version write was refused. No changes were saved.',
         };
     }
 
@@ -29,6 +31,7 @@ enum VersioningError: string
         }
         $suffix = 'messages.'.match ($this) {
             self::VersionNotOwned => 'version_not_owned',
+            self::VersionWriteRefused => 'version_write_refused',
         };
         $key = $prefix === null ? null : $prefix.$suffix;
         $line = $key === null ? null : trans($key, $params, $locale);

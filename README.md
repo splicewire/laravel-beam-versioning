@@ -69,3 +69,14 @@ host app owns that tenant migration. This package adds none.
 composer test   # pest — the seam proven in isolation over a throwaway Versionable fixture
 composer pint
 ```
+
+### Refused version writes
+
+On versioning pins that provide `VersionWriteRefused`, a vetoed write returns HTTP 409 with
+code `version_write_refused` and a generic message. Neither the subject type nor its key is
+exposed. Restore content and its new HEAD are transactional. More specific host exception
+maps run first; Tower compositions retain their HTTP 422 envelope.
+
+The shipped lock still pins `rushing/laravel-versioning` at `44d39e87`, before this exception.
+The refusal path is proven in-space against Git reference `fc003c72`; hosts gain that behavior
+only after a later dependency repin. Older pins continue to boot without the exception class.

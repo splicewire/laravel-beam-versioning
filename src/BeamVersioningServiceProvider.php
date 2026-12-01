@@ -2,12 +2,15 @@
 
 namespace Splicewire\Beam\Versioning;
 
+use Illuminate\Contracts\Debug\ExceptionHandler;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Route as RouteInstance;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Splicewire\Beam\Versioning\Http\VersionsController;
+use Throwable;
 
 /**
  * Wires the one thing this package adds to a host: the `Route::recordVersions()` macro. The raw
@@ -31,8 +34,40 @@ class BeamVersioningServiceProvider extends ServiceProvider
             $this->loadTranslationsFrom(__DIR__.'/../lang', 'beam-versioning');
         }
 
+        $this->registerWriteRefusalRenderer();
         $this->bootRecordVersionsMacro();
         $this->registerBeamManifests();
+    }
+
+    /** Host exception maps run before renderable callbacks, preserving more specific refusals. */
+    private function registerWriteRefusalRenderer(): void
+    {
+        $refusal = 'Rushing\\Versioning\\Exceptions\\VersionWriteRefused';
+        // Older supported versioning pins do not carry this exception.
+        if (! class_exists($refusal)) {
+            return;
+        }
+
+        $this->callAfterResolving(ExceptionHandler::class, static function (ExceptionHandler $handler) use ($refusal): void {
+            if (! method_exists($handler, 'renderable')) {
+                return;
+            }
+
+            $handler->renderable(static function (Throwable $exception) use ($refusal): ?JsonResponse {
+                if (! $exception instanceof $refusal) {
+                    return null;
+                }
+
+                $error = VersioningError::VersionWriteRefused;
+
+                return new JsonResponse([
+                    'success' => false,
+                    'message' => $error->message(),
+                    'data' => null,
+                    'code' => $error->code(),
+                ], 409);
+            });
+        });
     }
 
     /**

@@ -152,10 +152,12 @@ final class LocalizationWireTest extends TestCase
         $this->assertIsString($hint);
         $this->assertSame(realpath(__DIR__.'/../lang'), realpath($hint));
         $cases = $class::cases();
-        $this->assertCount(1, $cases);
+        $this->assertCount(2, $cases);
         foreach ($cases as $case) {
-            $this->assertSame('version_not_owned', $case->code());
-            $line = 'No version [raw-Δ] belongs to this record; cannot restore.';
+            $line = match ($case) {
+                \Splicewire\Beam\Versioning\VersioningError::VersionNotOwned => 'No version [raw-Δ] belongs to this record; cannot restore.',
+                \Splicewire\Beam\Versioning\VersioningError::VersionWriteRefused => 'The version write was refused. No changes were saved.',
+            };
             $this->assertSame($line, $case->message(['ref' => 'raw-Δ'], 'en'));
             $this->assertSame('[!! '.$line.' !!]', $case->message(['ref' => 'raw-Δ'], 'en-XA'));
         }
