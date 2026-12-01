@@ -18,8 +18,14 @@ it('answers a vetoed store with a generic coded conflict and persists nothing', 
     Note::saving(fn (Note $subject) => $subject->isDirty('head_version') ? false : null);
 
     $response = $this->actingAs($owner)->postJson("/api/notes/{$note->id}/versions");
-    $response->assertStatus(409)->assertJsonPath('code', 'version_write_refused');
-    expect($response->getContent())->not->toContain($note->id)->not->toContain($note->getMorphClass());
+    // assertExactJson compares decoded values, so JSON-escaped class names cannot hide a leak.
+    $response->assertStatus(409)->assertExactJson([
+        'success' => false,
+        'message' => 'The version write was refused. No changes were saved.',
+        'data' => null,
+        'code' => 'version_write_refused',
+    ]);
+    expect($response->getContent())->not->toContain($note->id);
     expect(Version::count())->toBe(0)->and($note->fresh()->head_version)->toBeNull();
 });
 
@@ -31,8 +37,14 @@ it('rolls back restored content when its new HEAD write is vetoed', function () 
     Note::updating(fn (Note $subject) => $subject->isDirty('head_version') ? false : null);
 
     $response = $this->actingAs($owner)->postJson("/api/notes/{$note->id}/versions/v1/restore");
-    $response->assertStatus(409)->assertJsonPath('code', 'version_write_refused');
-    expect($response->getContent())->not->toContain($note->id)->not->toContain($note->getMorphClass());
+    // assertExactJson compares decoded values, so JSON-escaped class names cannot hide a leak.
+    $response->assertStatus(409)->assertExactJson([
+        'success' => false,
+        'message' => 'The version write was refused. No changes were saved.',
+        'data' => null,
+        'code' => 'version_write_refused',
+    ]);
+    expect($response->getContent())->not->toContain($note->id);
     expect(Version::count())->toBe(1)->and($note->fresh()->head_version)->toBe($version->id)
         ->and($note->fresh()->title)->toBe('Current');
 });
