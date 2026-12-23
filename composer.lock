@@ -3554,7 +3554,7 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/stephenr85/laravel-versioning.git",
-                "reference": "44d39e8784ff2032779d7b1a8f194bffeffa2461"
+                "reference": "6fc1e6bf0eb355afb1e7b71541e8020909cfef28"
             },
             "require": {
                 "illuminate/contracts": "^11.0 || ^12.0 || ^13.0",
@@ -3613,7 +3613,7 @@
                 "snapshot",
                 "versioning"
             ],
-            "time": "2026-10-16T22:04:33+00:00"
+            "time": "2026-12-23T02:16:50+00:00"
         },
         {
             "name": "spatie/file-system-watcher",
@@ -10596,5 +10596,5 @@
         "php": "^8.3"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
